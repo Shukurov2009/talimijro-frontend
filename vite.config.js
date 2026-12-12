@@ -5,7 +5,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   return {
     plugins: [react()],
-    // GitHub Pages: /talimijro/. Root domain (Vercel/Netlify): VITE_BASE=/
-    base: env.VITE_BASE || "/talimijro/",
+    // GitHub Pages: /talimijro-frontend/. Root domain (Vercel/Netlify): VITE_BASE=/
+    base: env.VITE_BASE || "/talimijro-frontend/",
   };
 });
