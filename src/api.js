@@ -1,5 +1,9 @@
+const runtimeConfig =
+  typeof window !== "undefined" ? window.__TALIMIJRO_CONFIG__ || {} : {};
 const API_BASE = (
-  import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api/v1"
+  runtimeConfig.apiUrl ||
+  import.meta.env.VITE_API_URL ||
+  "http://127.0.0.1:8000/api/v1"
 ).replace(/\/+$/, "");
 
 const TOKEN_KEY = "talimijro.tokens";
