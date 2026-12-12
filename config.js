@@ -8,6 +8,6 @@
   window.__TALIMIJRO_CONFIG__ = {
     apiUrl: isLocal
       ? "http://127.0.0.1:8010/api/v1"
-      : "https://roland-liberty-environments-focusing.trycloudflare.com/api/v1",
+      : "https://cloud-treatments-home-texture.trycloudflare.com/api/v1",
   };
 })();
