@@ -146,3 +146,25 @@ cd C:\Users\msi\edutask-hub\backend
 Seed hisoblari `scripts/seed_demo.py` / `app/services/seed.py` da ko‘rsatilgan.
 Frontendda hech qanday demo ma’lumot yoki demo hisob tugmasi yo‘q — barchasi
 API’dan olinadi.
+
+## Joylashtirish (GitHub Pages)
+
+Sayt: <https://shukurov2009.github.io/talimijro-frontend/>
+
+API manzili `config.js` da turadi va **build qilmasdan** o'zgartiriladi:
+
+```js
+window.__TALIMIJRO_CONFIG__ = {
+  apiUrl: "https://edutask-api.onrender.com/api/v1",
+};
+```
+
+`config.js` lokalda `http://127.0.0.1:8010/api/v1`, tashqi domenda esa yuqoridagi
+manzilni ishlatadi. Yangi build:
+
+```bash
+$env:VITE_BASE="/talimijro-frontend/"; npm run build
+```
+
+`dist/` ichidagi fayllar `gh-pages` branchiga push qilinadi. Buni
+`edutask-hub/tools/start_live.ps1` avtomatik bajaradi.
