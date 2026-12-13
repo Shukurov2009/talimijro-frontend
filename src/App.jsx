@@ -14,6 +14,15 @@ import ReportsPage from "./pages/ReportsPage.jsx";
 import NotificationsPage from "./pages/NotificationsPage.jsx";
 import SettingsPage from "./pages/SettingsPage.jsx";
 import OnboardingPage from "./pages/OnboardingPage.jsx";
+import InstallPage from "./pages/InstallPage.jsx";
+import {
+  dismissInstallPage,
+  isMobileOrTablet,
+  isStandalone,
+  onInstallAvailable,
+  shouldShowInstallPage,
+  triggerInstall,
+} from "./pwa.js";
 import { canCreateAccounts, canViewReports, formatDate, roleLabel } from "./utils.js";
 
 const NAV = [
@@ -59,6 +68,13 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [openNewSignal, setOpenNewSignal] = useState(0);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [showInstall, setShowInstall] = useState(() => shouldShowInstallPage());
+  const [desktopInstall, setDesktopInstall] = useState(false);
+
+  useEffect(() => {
+    if (isMobileOrTablet() || isStandalone()) return undefined;
+    return onInstallAvailable((prompt) => setDesktopInstall(Boolean(prompt)));
+  }, []);
 
   const pageId = PAGE_TITLES[page] ? page : "dashboard";
 
@@ -99,6 +115,16 @@ export default function App() {
   }, [menuOpen]);
 
   if (booting) return <BootScreen />;
+  if (showInstall) {
+    return (
+      <InstallPage
+        onDone={() => {
+          dismissInstallPage();
+          setShowInstall(false);
+        }}
+      />
+    );
+  }
   if (!user) return <LoginPage />;
   if (!user.profile_completed) return <OnboardingPage />;
 
@@ -223,6 +249,17 @@ export default function App() {
             </div>
 
             <div className="topactions">
+              {desktopInstall && (
+                <button
+                  type="button"
+                  className="iconbtn"
+                  aria-label="Ish stoliga chiqarish"
+                  title="Ish stoliga chiqarish"
+                  onClick={() => triggerInstall()}
+                >
+                  <Icon name="download" size={18} />
+                </button>
+              )}
               <button
                 type="button"
                 className="iconbtn"

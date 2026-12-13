@@ -3645,6 +3645,339 @@ button:disabled {
   display: none;
 }
 
+/* ChatGPT-style report composer */
+.report-composer {
+  margin-top: 14px;
+  border: 1px solid #dfe4f2;
+  border-radius: 16px;
+  padding: 12px;
+  background: #fbfcff;
+  animation: rise 0.16s ease;
+}
+
+.report-composer-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+.report-composer-head b {
+  font-size: 14px;
+}
+
+.report-composer-head .muted {
+  font-size: 11.5px;
+}
+
+.report-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.report-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid #d7ddf0;
+  background: #fff;
+  color: #3f4a68;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.report-chip.pinned {
+  background: #eef1fb;
+  border-color: #dfe4f2;
+}
+
+.report-chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #eef1fb;
+  color: #5b6580;
+}
+
+.report-chip-remove:hover {
+  background: #e3d9fb;
+  color: #4b3fa8;
+}
+
+.report-composer-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.attach-menu-wrap {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.attach-plus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid #d7ddf0;
+  background: #fff;
+  color: #4b3fa8;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.attach-plus:hover,
+.attach-plus.active {
+  background: #eef1fb;
+  border-color: #b9b2ea;
+}
+
+.attach-menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 30;
+  width: 268px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid #dfe4f2;
+  background: #fff;
+  box-shadow: 0 18px 40px rgba(23, 33, 59, 0.16);
+  animation: rise 0.14s ease;
+}
+
+.attach-menu button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  text-align: left;
+  color: #17213b;
+}
+
+.attach-menu button:hover {
+  background: #f3f5fd;
+}
+
+.attach-menu-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: #eef1fb;
+  color: #4b3fa8;
+  flex: 0 0 auto;
+}
+
+.attach-menu button b {
+  display: block;
+  font-size: 12.5px;
+}
+
+.attach-menu button small {
+  display: block;
+  font-size: 11px;
+  color: #6b7590;
+}
+
+.report-composer-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  resize: vertical;
+  min-height: 44px;
+  max-height: 180px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  padding: 10px 12px;
+  color: #17213b;
+  box-shadow: inset 0 0 0 1px #e4e8f4;
+}
+
+.report-composer-input:focus {
+  outline: none;
+  box-shadow: inset 0 0 0 1.5px #8d80e7;
+}
+
+.report-composer-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 11.5px;
+}
+
+.report-composer-status span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.bundle-ok {
+  color: #1c7c54;
+}
+
+.bundle-missing {
+  color: #b4541f;
+}
+
+/* PWA install page (phones and tablets only) */
+.installpage {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 18px;
+  overflow-y: auto;
+  background: radial-gradient(circle at 50% 0%, #2a3a6e 0%, #101a38 58%, #0a1026 100%);
+  color: #fff;
+}
+
+.installpage-glow {
+  position: absolute;
+  top: -140px;
+  left: 50%;
+  width: 420px;
+  height: 420px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(141, 121, 255, 0.45), transparent 68%);
+  pointer-events: none;
+}
+
+.installpage-card {
+  position: relative;
+  width: 100%;
+  max-width: 400px;
+  padding: 28px 22px 20px;
+  border-radius: 26px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(18px);
+  text-align: center;
+  animation: rise 0.24s ease;
+}
+
+.installpage-mark {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  background: linear-gradient(145deg, #8d79ff, #483aa8);
+  font-size: 40px;
+  font-weight: 800;
+  box-shadow: 0 14px 32px rgba(109, 90, 230, 0.45);
+}
+
+.installpage-eyebrow {
+  display: inline-block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #b9b2ea;
+}
+
+.installpage h1 {
+  margin: 0 0 8px;
+  font-size: 23px;
+  line-height: 1.2;
+}
+
+.installpage-lead {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.installpage-benefits {
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  display: grid;
+  gap: 10px;
+}
+
+.installpage-benefits li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+.installpage-benefits span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  background: rgba(141, 121, 255, 0.25);
+  color: #cfc7ff;
+}
+
+.installpage-install {
+  width: 100%;
+  justify-content: center;
+  padding: 13px 18px;
+  font-size: 14.5px;
+  border-radius: 14px;
+}
+
+.installpage-hint {
+  margin: 12px 0 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.installpage-skip {
+  margin-top: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.installpage-skip:hover {
+  color: #fff;
+}
+
+@media (min-width: 1025px) {
+  .installpage {
+    display: none;
+  }
+}
+
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,

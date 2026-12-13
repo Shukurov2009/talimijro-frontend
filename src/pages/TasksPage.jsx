@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { api, buildQuery } from "../api";
 import { useApi, useDebounced } from "../hooks.js";
 import { Icon } from "../components/Icon.jsx";
@@ -53,6 +53,38 @@ const ACTION_META = {
   new: { label: "Qayta ochish", icon: "refresh", hint: "Topshiriq yangi holatga qaytariladi." },
 };
 
+const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|heic|heif|tiff?)$/i;
+const DOCUMENT_EXT_RE = /\.(pdf|docx?|xlsx?)$/i;
+const DOCUMENT_MIMES = new Set([
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+]);
+
+function isImageFile(nameOrFile, mimeType) {
+  if (nameOrFile instanceof File) {
+    return (
+      (nameOrFile.type || "").startsWith("image/") ||
+      IMAGE_EXT_RE.test(nameOrFile.name)
+    );
+  }
+  return (
+    (mimeType || "").toLowerCase().startsWith("image/") ||
+    IMAGE_EXT_RE.test(nameOrFile || "")
+  );
+}
+
+function isDocumentFile(nameOrFile, mimeType) {
+  if (nameOrFile instanceof File) {
+    const mime = (nameOrFile.type || "").toLowerCase();
+    return DOCUMENT_MIMES.has(mime) || DOCUMENT_EXT_RE.test(nameOrFile.name);
+  }
+  const mime = (mimeType || "").toLowerCase().split(";")[0].trim();
+  return DOCUMENT_MIMES.has(mime) || DOCUMENT_EXT_RE.test(nameOrFile || "");
+}
+
 function allowedTransitions(task, user) {
   if (!task) return [];
   const manager = canManage(user.role);
@@ -98,14 +130,20 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
   const [action, setAction] = useState(null);
   const [actionComment, setActionComment] = useState("");
   const [actionSaving, setActionSaving] = useState(false);
+  const [actionError, setActionError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [commentText, setCommentText] = useState("");
   const [commentSaving, setCommentSaving] = useState(false);
   const [actionFiles, setActionFiles] = useState([]);
+  const [attachMenuOpen, setAttachMenuOpen] = useState(false);
+  const [imageInputKey, setImageInputKey] = useState(0);
+  const [documentInputKey, setDocumentInputKey] = useState(0);
   const [uploadFiles, setUploadFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [deletingAttachmentId, setDeletingAttachmentId] = useState(null);
+  const imageInputRef = useRef(null);
+  const documentInputRef = useRef(null);
   const [flash, setFlash] = useState("");
   const [pageError, setPageError] = useState("");
 
@@ -134,6 +172,24 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
     const extras = extraAssignees.filter((person) => person && !known.has(person.id));
     return [...base, ...extras];
   }, [assignable.data, extraAssignees]);
+
+  const actionBundle = useMemo(() => {
+    const existing = action?.task?.attachments || [];
+    const existingImages = existing.filter((item) =>
+      isImageFile(item.file?.filename, item.file?.mime_type),
+    ).length;
+    const existingDocuments = existing.filter((item) =>
+      isDocumentFile(item.file?.filename, item.file?.mime_type),
+    ).length;
+    const newImages = actionFiles.filter((file) => isImageFile(file)).length;
+    const newDocuments = actionFiles.filter((file) => isDocumentFile(file)).length;
+    return {
+      images: existingImages + newImages,
+      documents: existingDocuments + newDocuments,
+      existingImages,
+      existingDocuments,
+    };
+  }, [action, actionFiles]);
 
   useEffect(() => {
     setPage(1);
@@ -267,7 +323,20 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
   async function submitAction(event) {
     event.preventDefault();
     if (!action) return;
+    if (action.target === "submitted") {
+      if (actionBundle.images < 1) {
+        setActionError("Hisobotni yuborish uchun kamida bitta rasm biriktiring.");
+        return;
+      }
+      if (actionBundle.documents < 1) {
+        setActionError(
+          "Rasm bilan birga Excel, Word yoki PDF fayllardan kamida bittasini biriktiring.",
+        );
+        return;
+      }
+    }
     setActionSaving(true);
+    setActionError("");
     try {
       if (action.target === "submitted" && actionFiles.length) {
         await uploadTaskFiles(action.task.id, actionFiles);
@@ -280,10 +349,11 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
       setAction(null);
       setActionComment("");
       setActionFiles([]);
+      setAttachMenuOpen(false);
       list.reload();
       setFlash("Topshiriq holati yangilandi.");
     } catch (error) {
-      setPageError(error.message);
+      setActionError(error.message);
     } finally {
       setActionSaving(false);
     }
@@ -313,8 +383,8 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
     for (const file of files) {
       const form = new FormData();
       form.append("file", file);
-      form.append("kind", "evidence");
-      form.append("note", "Rasmli hisobot");
+      form.append("kind", isImageFile(file) ? "evidence" : "file");
+      form.append("note", file.name);
       await api(`/tasks/${taskId}/attachments`, { method: "POST", form });
     }
   }
@@ -527,6 +597,8 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                         setAction({ task: detail, target });
                         setActionComment("");
                         setActionFiles([]);
+                        setActionError("");
+                        setAttachMenuOpen(false);
                       }}
                     >
                       <Icon name={ACTION_META[target].icon} size={15} />
@@ -865,7 +937,12 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                 type="submit"
                 form="action-form"
                 className={action.target === "approved" ? "primary" : action.target === "cancelled" ? "dangerbtn" : "secondary"}
-                disabled={actionSaving || (action.target === "rework" && actionComment.trim().length < 3)}
+                disabled={
+                  actionSaving ||
+                  (action.target === "rework" && actionComment.trim().length < 3) ||
+                  (action.target === "submitted" &&
+                    (actionBundle.images < 1 || actionBundle.documents < 1))
+                }
               >
                 {actionSaving ? <Spinner size={15} /> : <Icon name={ACTION_META[action.target].icon} size={15} />}
                 Tasdiqlash
@@ -875,39 +952,185 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
         >
           <form id="action-form" onSubmit={submitAction}>
             <p className="muted">{ACTION_META[action.target].hint}</p>
-            <Field
-              label={action.target === "rework" ? "Izoh (majburiy)" : "Izoh (ixtiyoriy)"}
-              htmlFor="action-comment"
-            >
-              <textarea
-                id="action-comment"
-                rows={3}
-                value={actionComment}
-                onChange={(event) => setActionComment(event.target.value)}
-                placeholder="Qo‘shimcha izoh..."
-                required={action.target === "rework"}
-                autoFocus
-              />
-            </Field>
-            {action.target === "submitted" && (
-              <Field
-                label="Hisobot rasmi yoki fayli (ixtiyoriy)"
-                htmlFor="action-files"
-                hint="Rasm yoki PDF/Word fayl biriktirib, hisobotni tasdiqlashga yuborishingiz mumkin."
-              >
-                <input
-                  id="action-files"
-                  type="file"
-                  multiple
-                  accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
-                  onChange={(event) =>
-                    setActionFiles(Array.from(event.target.files || []))
-                  }
-                />
-                {actionFiles.length > 0 && (
-                  <span className="muted">{actionFiles.length} ta fayl tanlandi.</span>
+            {action.target === "submitted" ? (
+              <div className="report-composer">
+                <div className="report-composer-head">
+                  <b>Hisobot</b>
+                  <span className="muted">
+                    Rasm majburiy, Excel/Word/PDF’dan kamida bittasi kerak
+                  </span>
+                </div>
+
+                {(actionBundle.existingImages > 0 ||
+                  actionBundle.existingDocuments > 0 ||
+                  actionFiles.length > 0) && (
+                  <div className="report-chips">
+                    {Array.from({ length: actionBundle.existingImages }).map((_, index) => (
+                      <span className="report-chip pinned" key={`existing-image-${index}`}>
+                        <Icon name="image" size={13} /> [Image {index + 1}]
+                      </span>
+                    ))}
+                    {Array.from({ length: actionBundle.existingDocuments }).map((_, index) => (
+                      <span className="report-chip pinned" key={`existing-doc-${index}`}>
+                        <Icon name="file" size={13} /> Hujjat {index + 1}
+                      </span>
+                    ))}
+                    {actionFiles.map((file, index) => {
+                      const image = isImageFile(file);
+                      const imageNumber = actionBundle.existingImages + 1 + index;
+                      return (
+                        <span className="report-chip" key={`${file.name}-${index}`}>
+                          <Icon name={image ? "image" : "file"} size={13} />
+                          {image ? `[Image ${imageNumber}]` : file.name}
+                          <button
+                            type="button"
+                            className="report-chip-remove"
+                            aria-label="Biriktirmani olib tashlash"
+                            onClick={() =>
+                              setActionFiles((current) =>
+                                current.filter((_, itemIndex) => itemIndex !== index),
+                              )
+                            }
+                          >
+                            <Icon name="close" size={11} />
+                          </button>
+                        </span>
+                      );
+                    })}
+                  </div>
                 )}
-              </Field>
+
+                <div className="report-composer-row">
+                  <div className="attach-menu-wrap">
+                    <button
+                      type="button"
+                      className={`attach-plus ${attachMenuOpen ? "active" : ""}`}
+                      aria-label="Fayl biriktirish"
+                      aria-expanded={attachMenuOpen}
+                      onClick={() => setAttachMenuOpen((value) => !value)}
+                    >
+                      <Icon name="plus" size={18} />
+                    </button>
+                    {attachMenuOpen && (
+                      <div className="attach-menu" role="menu">
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAttachMenuOpen(false);
+                            imageInputRef.current?.click();
+                          }}
+                        >
+                          <span className="attach-menu-icon">
+                            <Icon name="image" size={16} />
+                          </span>
+                          <span>
+                            <b>Rasm biriktirish</b>
+                            <small>Majburiy · kamida 1 ta</small>
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAttachMenuOpen(false);
+                            documentInputRef.current?.click();
+                          }}
+                        >
+                          <span className="attach-menu-icon">
+                            <Icon name="file" size={16} />
+                          </span>
+                          <span>
+                            <b>Hujjat biriktirish</b>
+                            <small>Excel, Word yoki PDF · kamida 1 ta</small>
+                          </span>
+                        </button>
+                      </div>
+                    )}
+                    <input
+                      key={`image-${imageInputKey}`}
+                      ref={imageInputRef}
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      hidden
+                      onChange={(event) => {
+                        const picked = Array.from(event.target.files || []);
+                        setActionFiles((current) => [...current, ...picked]);
+                        setActionError("");
+                        setImageInputKey((value) => value + 1);
+                      }}
+                    />
+                    <input
+                      key={`document-${documentInputKey}`}
+                      ref={documentInputRef}
+                      type="file"
+                      accept=".pdf,.doc,.docx,.xls,.xlsx"
+                      multiple
+                      hidden
+                      onChange={(event) => {
+                        const picked = Array.from(event.target.files || []);
+                        setActionFiles((current) => [...current, ...picked]);
+                        setActionError("");
+                        setDocumentInputKey((value) => value + 1);
+                      }}
+                    />
+                  </div>
+                  <textarea
+                    id="action-comment"
+                    className="report-composer-input"
+                    rows={2}
+                    value={actionComment}
+                    onChange={(event) => setActionComment(event.target.value)}
+                    placeholder="Hisobot haqida yozing..."
+                  />
+                </div>
+
+                <div className="report-composer-status">
+                  <span className={actionBundle.images > 0 ? "bundle-ok" : "bundle-missing"}>
+                    <Icon name={actionBundle.images > 0 ? "check" : "alert"} size={13} />
+                    {actionBundle.images > 0
+                      ? `Rasm: ${actionBundle.images} ta`
+                      : "Rasm biriktirilmagan"}
+                  </span>
+                  <span
+                    className={actionBundle.documents > 0 ? "bundle-ok" : "bundle-missing"}
+                  >
+                    <Icon name={actionBundle.documents > 0 ? "check" : "alert"} size={13} />
+                    {actionBundle.documents > 0
+                      ? `Hujjat: ${actionBundle.documents} ta`
+                      : "Excel/Word/PDF biriktirilmagan"}
+                  </span>
+                </div>
+
+                {actionError && (
+                  <div className="formerror" role="alert">
+                    <Icon name="alert" size={15} /> {actionError}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <Field
+                  label={action.target === "rework" ? "Izoh (majburiy)" : "Izoh (ixtiyoriy)"}
+                  htmlFor="action-comment"
+                >
+                  <textarea
+                    id="action-comment"
+                    rows={3}
+                    value={actionComment}
+                    onChange={(event) => setActionComment(event.target.value)}
+                    placeholder="Qo‘shimcha izoh..."
+                    required={action.target === "rework"}
+                    autoFocus
+                  />
+                </Field>
+                {actionError && (
+                  <div className="formerror" role="alert">
+                    <Icon name="alert" size={15} /> {actionError}
+                  </div>
+                )}
+              </>
             )}
           </form>
         </Modal>

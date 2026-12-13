@@ -8,6 +8,6 @@
   window.__TALIMIJRO_CONFIG__ = {
     apiUrl: isLocal
       ? "http://127.0.0.1:8010/api/v1"
-      : "https://edutask-api-21a3.onrender.com/api/v1",
+      : "https://talimijro-api.vercel.app/api/v1",
   };
 })();
