@@ -95,6 +95,16 @@ function buildGroups(user, schoolCount, directionCount) {
     case "superadmin":
     case "admin": {
       const groups = [
+        {
+          key: "district_advisor",
+          title: "Tuman maslahatchisi",
+          expected: 1,
+          source: "credentials",
+          readOnly: false,
+          roles: ["district_advisor"],
+          target: null,
+          allowCreate: true,
+        },
         schoolGroup("school_advisors", "Maktab maslahatchilari", {
           roles: ["school_advisor"],
           target: "school_advisors",
@@ -267,7 +277,12 @@ export default function TeamPage({ user }) {
   const expected = activeGroup?.expected || 0;
   const existing = data.data?.total || 0;
   const missing = Math.max(expected - existing, 0);
-  const canManageGroup = Boolean(activeGroup?.target) && !activeGroup?.readOnly && canCreate;
+  const canManageGroup =
+    (Boolean(activeGroup?.target) || Boolean(activeGroup?.allowCreate)) &&
+    !activeGroup?.readOnly &&
+    canCreate;
+  const canBulkGenerate =
+    Boolean(activeGroup?.target) && !activeGroup?.readOnly && canCreate;
 
   function pushFlash(message) {
     setFlash(message);
@@ -465,16 +480,18 @@ export default function TeamPage({ user }) {
               <button type="button" className="secondary" onClick={openCreate}>
                 <Icon name="plus" size={16} /> Yangi hisob
               </button>
-              <button
-                type="button"
-                className="primary"
-                onClick={() => {
-                  setBulkError("");
-                  setBulkOpen(true);
-                }}
-              >
-                <Icon name="key" size={16} /> Barchasini yaratish
-              </button>
+              {canBulkGenerate && (
+                <button
+                  type="button"
+                  className="primary"
+                  onClick={() => {
+                    setBulkError("");
+                    setBulkOpen(true);
+                  }}
+                >
+                  <Icon name="key" size={16} /> Barchasini yaratish
+                </button>
+              )}
             </>
           )
         }
