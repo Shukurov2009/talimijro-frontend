@@ -76,6 +76,34 @@ function isImageFile(nameOrFile, mimeType) {
   );
 }
 
+// Vercel functions accept ~4.5 MB per request, so phone photos are shrunk
+// before upload. Documents are left untouched.
+const MAX_UPLOAD_BYTES = 3.4 * 1024 * 1024;
+
+async function compressImage(file) {
+  if (!isImageFile(file) || file.size <= MAX_UPLOAD_BYTES) return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+    let quality = 0.85;
+    let blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    while (blob && blob.size > MAX_UPLOAD_BYTES && quality > 0.45) {
+      quality -= 0.1;
+      blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    }
+    if (!blob || blob.size >= file.size) return file;
+    const name = `${file.name.replace(/\.[^.]+$/, "")}.jpg`;
+    return new File([blob], name, { type: "image/jpeg", lastModified: Date.now() });
+  } catch {
+    return file;
+  }
+}
+
 function isDocumentFile(nameOrFile, mimeType) {
   if (nameOrFile instanceof File) {
     const mime = (nameOrFile.type || "").toLowerCase();
@@ -378,6 +406,22 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
       setPageError(error.message);
     } finally {
       setCommentSaving(false);
+    }
+  }
+
+  async function addReportFiles(picked) {
+    if (!picked.length) return;
+    const prepared = [];
+    for (const file of picked) {
+      const ready = await compressImage(file);
+      if (!isImageFile(ready) && ready.size > MAX_UPLOAD_BYTES) {
+        setActionError(`${file.name}: fayl hajmi 4 MB dan oshmasligi kerak.`);
+        continue;
+      }
+      prepared.push(ready);
+    }
+    if (prepared.length) {
+      setActionFiles((current) => [...current, ...prepared]);
     }
   }
 
@@ -1035,8 +1079,7 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                       hidden
                       onChange={(event) => {
                         const picked = Array.from(event.target.files || []);
-                        setActionFiles((current) => [...current, ...picked]);
-                        setActionError("");
+                        addReportFiles(picked);
                         setImageInputKey((value) => value + 1);
                       }}
                     />
@@ -1049,8 +1092,7 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                       hidden
                       onChange={(event) => {
                         const picked = Array.from(event.target.files || []);
-                        setActionFiles((current) => [...current, ...picked]);
-                        setActionError("");
+                        addReportFiles(picked);
                         setDocumentInputKey((value) => value + 1);
                       }}
                     />
@@ -1063,8 +1105,7 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                       hidden
                       onChange={(event) => {
                         const picked = Array.from(event.target.files || []);
-                        setActionFiles((current) => [...current, ...picked]);
-                        setActionError("");
+                        addReportFiles(picked);
                         setFileInputKey((value) => value + 1);
                       }}
                     />
@@ -1096,7 +1137,10 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                       ))}
                       {actionFiles.map((file, index) => {
                         const image = isImageFile(file);
-                        const imageNumber = actionBundle.existingImages + 1 + index;
+                        const imageNumber =
+                          actionBundle.existingImages +
+                          1 +
+                          actionFiles.slice(0, index).filter((item) => isImageFile(item)).length;
                         return (
                           <span className="report-chip" key={`${file.name}-${index}`}>
                             <Icon name={image ? "image" : "file"} size={13} />
