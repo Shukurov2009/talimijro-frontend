@@ -53,6 +53,13 @@ export async function triggerInstall() {
   const prompt = deferredPrompt;
   prompt.prompt();
   const choice = await prompt.userChoice;
+  if (choice?.outcome === "accepted") {
+    try {
+      localStorage.setItem("talimijro.installed", "1");
+    } catch {
+      /* ignore */
+    }
+  }
   deferredPrompt = null;
   emit();
   return choice?.outcome || "dismissed";
@@ -107,8 +114,21 @@ export function dismissInstallPage() {
   }
 }
 
+export function isInstalledBefore() {
+  try {
+    return localStorage.getItem("talimijro.installed") === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function shouldShowInstallPage() {
-  return isMobileOrTablet() && !isStandalone() && !wasInstallPageDismissed();
+  return (
+    isMobileOrTablet() &&
+    !isStandalone() &&
+    !isInstalledBefore() &&
+    !wasInstallPageDismissed()
+  );
 }
 
 export function registerServiceWorker() {

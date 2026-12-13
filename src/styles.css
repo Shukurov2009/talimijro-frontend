@@ -3676,7 +3676,10 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 10px;
+}
+
+.report-composer-foot .report-chips {
+  margin-top: 10px;
 }
 
 .report-chip {
@@ -3718,8 +3721,18 @@ button:disabled {
 
 .report-composer-row {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 8px;
+  padding: 5px 8px 5px 6px;
+  border-radius: 22px;
+  background: #fff;
+  border: 1px solid #dfe4f2;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.report-composer-row:focus-within {
+  border-color: #8d80e7;
+  box-shadow: 0 0 0 3px rgba(141, 121, 255, 0.16);
 }
 
 .attach-menu-wrap {
@@ -3731,11 +3744,11 @@ button:disabled {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  border: 1px solid #d7ddf0;
-  background: #fff;
+  border: 0;
+  background: transparent;
   color: #4b3fa8;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
@@ -3743,7 +3756,6 @@ button:disabled {
 .attach-plus:hover,
 .attach-plus.active {
   background: #eef1fb;
-  border-color: #b9b2ea;
 }
 
 .attach-menu {
@@ -3803,20 +3815,20 @@ button:disabled {
 .report-composer-input {
   flex: 1 1 auto;
   min-width: 0;
-  resize: vertical;
-  min-height: 44px;
+  resize: none;
+  min-height: 38px;
   max-height: 180px;
   border: 0;
-  border-radius: 12px;
-  background: #fff;
-  padding: 10px 12px;
+  border-radius: 0;
+  background: transparent;
+  padding: 8px 2px;
   color: #17213b;
-  box-shadow: inset 0 0 0 1px #e4e8f4;
+  box-shadow: none;
 }
 
 .report-composer-input:focus {
   outline: none;
-  box-shadow: inset 0 0 0 1.5px #8d80e7;
+  box-shadow: none;
 }
 
 .report-composer-status {

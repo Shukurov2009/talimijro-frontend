@@ -138,12 +138,14 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
   const [attachMenuOpen, setAttachMenuOpen] = useState(false);
   const [imageInputKey, setImageInputKey] = useState(0);
   const [documentInputKey, setDocumentInputKey] = useState(0);
+  const [fileInputKey, setFileInputKey] = useState(0);
   const [uploadFiles, setUploadFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState("");
   const [deletingAttachmentId, setDeletingAttachmentId] = useState(null);
   const imageInputRef = useRef(null);
   const documentInputRef = useRef(null);
+  const fileInputRef = useRef(null);
   const [flash, setFlash] = useState("");
   const [pageError, setPageError] = useState("");
 
@@ -957,48 +959,9 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                 <div className="report-composer-head">
                   <b>Hisobot</b>
                   <span className="muted">
-                    Rasm majburiy, Excel/Word/PDF’dan kamida bittasi kerak
+                    Rasm majburiy · Excel, Word yoki PDF’dan kamida bittasi
                   </span>
                 </div>
-
-                {(actionBundle.existingImages > 0 ||
-                  actionBundle.existingDocuments > 0 ||
-                  actionFiles.length > 0) && (
-                  <div className="report-chips">
-                    {Array.from({ length: actionBundle.existingImages }).map((_, index) => (
-                      <span className="report-chip pinned" key={`existing-image-${index}`}>
-                        <Icon name="image" size={13} /> [Image {index + 1}]
-                      </span>
-                    ))}
-                    {Array.from({ length: actionBundle.existingDocuments }).map((_, index) => (
-                      <span className="report-chip pinned" key={`existing-doc-${index}`}>
-                        <Icon name="file" size={13} /> Hujjat {index + 1}
-                      </span>
-                    ))}
-                    {actionFiles.map((file, index) => {
-                      const image = isImageFile(file);
-                      const imageNumber = actionBundle.existingImages + 1 + index;
-                      return (
-                        <span className="report-chip" key={`${file.name}-${index}`}>
-                          <Icon name={image ? "image" : "file"} size={13} />
-                          {image ? `[Image ${imageNumber}]` : file.name}
-                          <button
-                            type="button"
-                            className="report-chip-remove"
-                            aria-label="Biriktirmani olib tashlash"
-                            onClick={() =>
-                              setActionFiles((current) =>
-                                current.filter((_, itemIndex) => itemIndex !== index),
-                              )
-                            }
-                          >
-                            <Icon name="close" size={11} />
-                          </button>
-                        </span>
-                      );
-                    })}
-                  </div>
-                )}
 
                 <div className="report-composer-row">
                   <div className="attach-menu-wrap">
@@ -1045,6 +1008,22 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                             <small>Excel, Word yoki PDF · kamida 1 ta</small>
                           </span>
                         </button>
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAttachMenuOpen(false);
+                            fileInputRef.current?.click();
+                          }}
+                        >
+                          <span className="attach-menu-icon">
+                            <Icon name="paperclip" size={16} />
+                          </span>
+                          <span>
+                            <b>Telefondan fayl tanlash</b>
+                            <small>Galereya yoki fayllar menejeri</small>
+                          </span>
+                        </button>
                       </div>
                     )}
                     <input
@@ -1075,6 +1054,20 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                         setDocumentInputKey((value) => value + 1);
                       }}
                     />
+                    <input
+                      key={`file-${fileInputKey}`}
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+                      multiple
+                      hidden
+                      onChange={(event) => {
+                        const picked = Array.from(event.target.files || []);
+                        setActionFiles((current) => [...current, ...picked]);
+                        setActionError("");
+                        setFileInputKey((value) => value + 1);
+                      }}
+                    />
                   </div>
                   <textarea
                     id="action-comment"
@@ -1086,21 +1079,62 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                   />
                 </div>
 
-                <div className="report-composer-status">
-                  <span className={actionBundle.images > 0 ? "bundle-ok" : "bundle-missing"}>
-                    <Icon name={actionBundle.images > 0 ? "check" : "alert"} size={13} />
-                    {actionBundle.images > 0
-                      ? `Rasm: ${actionBundle.images} ta`
-                      : "Rasm biriktirilmagan"}
-                  </span>
-                  <span
-                    className={actionBundle.documents > 0 ? "bundle-ok" : "bundle-missing"}
-                  >
-                    <Icon name={actionBundle.documents > 0 ? "check" : "alert"} size={13} />
-                    {actionBundle.documents > 0
-                      ? `Hujjat: ${actionBundle.documents} ta`
-                      : "Excel/Word/PDF biriktirilmagan"}
-                  </span>
+                <div className="report-composer-foot">
+                  {(actionBundle.existingImages > 0 ||
+                    actionBundle.existingDocuments > 0 ||
+                    actionFiles.length > 0) && (
+                    <div className="report-chips">
+                      {Array.from({ length: actionBundle.existingImages }).map((_, index) => (
+                        <span className="report-chip pinned" key={`existing-image-${index}`}>
+                          <Icon name="image" size={13} /> [Image {index + 1}]
+                        </span>
+                      ))}
+                      {Array.from({ length: actionBundle.existingDocuments }).map((_, index) => (
+                        <span className="report-chip pinned" key={`existing-doc-${index}`}>
+                          <Icon name="file" size={13} /> Hujjat {index + 1}
+                        </span>
+                      ))}
+                      {actionFiles.map((file, index) => {
+                        const image = isImageFile(file);
+                        const imageNumber = actionBundle.existingImages + 1 + index;
+                        return (
+                          <span className="report-chip" key={`${file.name}-${index}`}>
+                            <Icon name={image ? "image" : "file"} size={13} />
+                            {image ? `[Image ${imageNumber}]` : file.name}
+                            <button
+                              type="button"
+                              className="report-chip-remove"
+                              aria-label="Biriktirmani olib tashlash"
+                              onClick={() =>
+                                setActionFiles((current) =>
+                                  current.filter((_, itemIndex) => itemIndex !== index),
+                                )
+                              }
+                            >
+                              <Icon name="close" size={11} />
+                            </button>
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="report-composer-status">
+                    <span className={actionBundle.images > 0 ? "bundle-ok" : "bundle-missing"}>
+                      <Icon name={actionBundle.images > 0 ? "check" : "alert"} size={13} />
+                      {actionBundle.images > 0
+                        ? `Rasm: ${actionBundle.images} ta`
+                        : "Rasm biriktirilmagan"}
+                    </span>
+                    <span
+                      className={actionBundle.documents > 0 ? "bundle-ok" : "bundle-missing"}
+                    >
+                      <Icon name={actionBundle.documents > 0 ? "check" : "alert"} size={13} />
+                      {actionBundle.documents > 0
+                        ? `Hujjat: ${actionBundle.documents} ta`
+                        : "Excel/Word/PDF biriktirilmagan"}
+                    </span>
+                  </div>
                 </div>
 
                 {actionError && (
