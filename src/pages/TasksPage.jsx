@@ -32,6 +32,7 @@ import {
   fromDateTimeInput,
   toDateTimeInput,
 } from "../utils.js";
+import { reportPlatform } from "../pwa.js";
 
 const PAGE_SIZE = 15;
 
@@ -54,14 +55,20 @@ const ACTION_META = {
 };
 
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|bmp|heic|heif|tiff?)$/i;
-const DOCUMENT_EXT_RE = /\.(pdf|docx?|xlsx?)$/i;
+const DOCUMENT_EXT_RE = /\.(pdf|docx?|xlsx?|pptx?)$/i;
 const DOCUMENT_MIMES = new Set([
   "application/pdf",
   "application/msword",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   "application/vnd.ms-excel",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 ]);
+
+// Phones report with a photo + written summary; desktops must also attach an
+// Office/PDF file. Keep in sync with backend `validate_report_attachments`.
+const PHONE_COMMENT_MIN_CHARS = 10;
 
 function isImageFile(nameOrFile, mimeType) {
   if (nameOrFile instanceof File) {
@@ -221,6 +228,14 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
     };
   }, [action, actionFiles]);
 
+  const phoneReport = reportPlatform() === "mobile";
+  const reportTextLength = actionComment.trim().length;
+  const reportReady =
+    actionBundle.images > 0 &&
+    (phoneReport
+      ? reportTextLength >= PHONE_COMMENT_MIN_CHARS
+      : actionBundle.documents > 0);
+
   useEffect(() => {
     setPage(1);
   }, [debouncedQuery, status, priority, mine]);
@@ -358,9 +373,16 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
         setActionError("Hisobotni yuborish uchun kamida bitta rasm biriktiring.");
         return;
       }
-      if (actionBundle.documents < 1) {
+      if (phoneReport) {
+        if (reportTextLength < PHONE_COMMENT_MIN_CHARS) {
+          setActionError(
+            `Telefonda hisobot uchun kamida ${PHONE_COMMENT_MIN_CHARS} belgidan iborat yozma izoh yozing.`,
+          );
+          return;
+        }
+      } else if (actionBundle.documents < 1) {
         setActionError(
-          "Rasm bilan birga Excel, Word yoki PDF fayllardan kamida bittasini biriktiring.",
+          "Kompyuterda hisobotga rasm bilan birga Excel, Word, PDF yoki PowerPoint fayl biriktirilishi shart.",
         );
         return;
       }
@@ -373,7 +395,11 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
       }
       const updated = await api(`/tasks/${action.task.id}/status`, {
         method: "POST",
-        body: { status: action.target, comment: actionComment.trim() || null },
+        body: {
+          status: action.target,
+          comment: actionComment.trim() || null,
+          ...(action.target === "submitted" ? { platform: reportPlatform() } : {}),
+        },
       });
       setDetail(updated);
       setAction(null);
@@ -736,7 +762,7 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                       <input
                         type="file"
                         multiple
-                        accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+                        accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                         onChange={(event) => {
                           setUploadFiles(Array.from(event.target.files || []));
                           setUploadError("");
@@ -986,8 +1012,7 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                 disabled={
                   actionSaving ||
                   (action.target === "rework" && actionComment.trim().length < 3) ||
-                  (action.target === "submitted" &&
-                    (actionBundle.images < 1 || actionBundle.documents < 1))
+                  (action.target === "submitted" && !reportReady)
                 }
               >
                 {actionSaving ? <Spinner size={15} /> : <Icon name={ACTION_META[action.target].icon} size={15} />}
@@ -1003,7 +1028,9 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                 <div className="report-composer-head">
                   <b>Hisobot</b>
                   <span className="muted">
-                    Rasm majburiy · Excel, Word yoki PDF’dan kamida bittasi
+                    {phoneReport
+                      ? `Rasm majburiy · yozma izoh kamida ${PHONE_COMMENT_MIN_CHARS} belgi`
+                      : "Rasm majburiy · Excel, Word, PDF yoki PowerPoint’dan kamida bittasi"}
                   </span>
                 </div>
 
@@ -1049,7 +1076,11 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                           </span>
                           <span>
                             <b>Hujjat biriktirish</b>
-                            <small>Excel, Word yoki PDF · kamida 1 ta</small>
+                            <small>
+                              {phoneReport
+                                ? "Excel, Word, PDF · ixtiyoriy"
+                                : "Excel, Word, PDF, PowerPoint · majburiy"}
+                            </small>
                           </span>
                         </button>
                         <button
@@ -1087,7 +1118,7 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                       key={`document-${documentInputKey}`}
                       ref={documentInputRef}
                       type="file"
-                      accept=".pdf,.doc,.docx,.xls,.xlsx"
+                      accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                       multiple
                       hidden
                       onChange={(event) => {
@@ -1100,7 +1131,7 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                       key={`file-${fileInputKey}`}
                       ref={fileInputRef}
                       type="file"
-                      accept="image/*,.pdf,.doc,.docx,.xls,.xlsx"
+                      accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
                       multiple
                       hidden
                       onChange={(event) => {
@@ -1113,10 +1144,14 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                   <textarea
                     id="action-comment"
                     className="report-composer-input"
-                    rows={2}
+                    rows={phoneReport ? 3 : 2}
                     value={actionComment}
                     onChange={(event) => setActionComment(event.target.value)}
-                    placeholder="Hisobot haqida yozing..."
+                    placeholder={
+                      phoneReport
+                        ? "Nima qilindi? Qisqa yozma hisobot (kamida 10 belgi)..."
+                        : "Hisobot haqida yozing..."
+                    }
                   />
                 </div>
 
@@ -1170,14 +1205,33 @@ export default function TasksPage({ user, openNewSignal, onNewSignalHandled }) {
                         ? `Rasm: ${actionBundle.images} ta`
                         : "Rasm biriktirilmagan"}
                     </span>
-                    <span
-                      className={actionBundle.documents > 0 ? "bundle-ok" : "bundle-missing"}
-                    >
-                      <Icon name={actionBundle.documents > 0 ? "check" : "alert"} size={13} />
-                      {actionBundle.documents > 0
-                        ? `Hujjat: ${actionBundle.documents} ta`
-                        : "Excel/Word/PDF biriktirilmagan"}
-                    </span>
+                    {phoneReport ? (
+                      <span
+                        className={
+                          reportTextLength >= PHONE_COMMENT_MIN_CHARS
+                            ? "bundle-ok"
+                            : "bundle-missing"
+                        }
+                      >
+                        <Icon
+                          name={reportTextLength >= PHONE_COMMENT_MIN_CHARS ? "check" : "alert"}
+                          size={13}
+                        />
+                        Yozma izoh: {reportTextLength}/{PHONE_COMMENT_MIN_CHARS} belgi
+                      </span>
+                    ) : (
+                      <span
+                        className={actionBundle.documents > 0 ? "bundle-ok" : "bundle-missing"}
+                      >
+                        <Icon
+                          name={actionBundle.documents > 0 ? "check" : "alert"}
+                          size={13}
+                        />
+                        {actionBundle.documents > 0
+                          ? `Hujjat: ${actionBundle.documents} ta`
+                          : "Excel/Word/PDF biriktirilmagan"}
+                      </span>
+                    )}
                   </div>
                 </div>
 

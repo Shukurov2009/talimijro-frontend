@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { api, clearTokens, getAccessToken, getRefreshToken, onAuthLost, setTokens } from "./api";
 import { unlockAudio } from "./sound";
+import { syncNativeSession } from "./native";
 
 const AuthContext = createContext(null);
 
@@ -24,9 +25,13 @@ export function AuthProvider({ children }) {
       }
       try {
         const profile = await api("/auth/me");
-        if (alive) setUser(profile);
+        if (alive) {
+          setUser(profile);
+          syncNativeSession(getAccessToken());
+        }
       } catch {
         clearTokens();
+        syncNativeSession(null);
       } finally {
         if (alive) setBooting(false);
       }
@@ -54,6 +59,7 @@ export function AuthProvider({ children }) {
     });
     setTokens(data);
     setUser(data.user);
+    syncNativeSession(data.access_token || getAccessToken());
     return data.user;
   }, []);
 
@@ -71,6 +77,7 @@ export function AuthProvider({ children }) {
       }
     }
     clearTokens();
+    syncNativeSession(null);
     setUser(null);
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   }, []);

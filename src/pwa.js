@@ -101,6 +101,17 @@ export function isIos() {
   );
 }
 
+/**
+ * Which report rule applies on this device.
+ *
+ * Phones and tablets submit "photo + written summary"; laptops and desktops
+ * must additionally attach an Excel/Word/PDF (or PowerPoint) file.
+ */
+export function reportPlatform() {
+  if (typeof window === "undefined") return "desktop";
+  return isMobileOrTablet() ? "mobile" : "desktop";
+}
+
 export function wasInstallPageDismissed() {
   try {
     return sessionStorage.getItem(DISMISS_KEY) === "1";

@@ -126,6 +126,14 @@ async function performRefresh() {
     if (!response.ok) return false;
     const data = await response.json();
     setTokens(data);
+    // The native notification worker needs the refreshed bearer token.
+    if (typeof window !== "undefined" && window.TalimijroNative?.setToken) {
+      try {
+        window.TalimijroNative.setToken(data.access_token || "");
+      } catch {
+        /* ignore */
+      }
+    }
     return true;
   } catch {
     return false;
@@ -212,6 +220,18 @@ export async function apiBlob(path) {
 }
 
 export async function downloadFile(fileId, filename) {
+  // Inside the Android shell a blob: download is a no-op, so hand the file to
+  // the native DownloadManager (it adds the auth header itself).
+  const native = typeof window !== "undefined" ? window.TalimijroNative : null;
+  if (native?.saveFile) {
+    native.saveFile(
+      `${API_BASE}/files/${fileId}/content`,
+      tokens?.access_token || "",
+      filename || "fayl",
+    );
+    return;
+  }
+
   let response = await fetch(`${API_BASE}/files/${fileId}/content`, {
     headers: tokens?.access_token
       ? { Authorization: `Bearer ${tokens.access_token}` }
@@ -234,6 +254,45 @@ export async function downloadFile(fileId, filename) {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/**
+ * Open a file without downloading it first: images and PDFs render in a new
+ * tab, Office files fall back to the browser's download.
+ */
+export async function openFile(fileId, filename) {
+  const url = `${API_BASE}/files/${fileId}/content`;
+
+  const native = typeof window !== "undefined" ? window.TalimijroNative : null;
+  if (native?.openUrl) {
+    native.openUrl(`${url}?inline=1&access_token=${encodeURIComponent(tokens?.access_token || "")}`);
+    return;
+  }
+
+  let response = await fetch(url, {
+    headers: tokens?.access_token
+      ? { Authorization: `Bearer ${tokens.access_token}` }
+      : {},
+  });
+  if (response.status === 401 && (await refreshAccessToken())) {
+    response = await fetch(url, {
+      headers: { Authorization: `Bearer ${tokens?.access_token || ""}` },
+    });
+  }
+  if (!response.ok) throw await parseError(response);
+
+  const blob = await response.blob();
+  const objectUrl = URL.createObjectURL(blob);
+  const opened = window.open(objectUrl, "_blank", "noopener,noreferrer");
+  if (!opened) {
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename || "fayl";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+  setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000);
 }
 
 export { API_BASE };

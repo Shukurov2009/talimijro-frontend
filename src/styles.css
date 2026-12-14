@@ -1370,11 +1370,13 @@ button:disabled {
   place-items: center;
   padding: 18px;
   z-index: 60;
+  overflow-y: auto;
 }
 
 .modal {
   width: min(470px, 100%);
   max-height: calc(100vh - 36px);
+  max-height: calc(100dvh - 36px);
   display: flex;
   flex-direction: column;
   background: #fff;
@@ -4010,6 +4012,273 @@ button:disabled {
 @media (min-width: 1025px) {
   .installpage {
     display: none;
+  }
+}
+
+/* ============================================================
+   Mobile report sheet, attachment viewer, notifications
+   ============================================================ */
+.attachmentthumb.zoomable {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: #eef1fb;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+
+.attachmentthumb.zoomable img {
+  transition: transform 0.15s ease;
+}
+
+.attachmentthumb.zoomable:hover img {
+  transform: scale(1.05);
+}
+
+.zoomhint {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(16, 26, 56, 0.72);
+  color: #fff;
+}
+
+.photoviewer {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  background: rgba(8, 12, 24, 0.94);
+  padding: 12px;
+  animation: rise 0.15s ease;
+}
+
+.photoviewer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 2px 10px;
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.photoviewer-bar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.photoviewer-bar > div {
+  display: flex;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.photoviewer-bar .ghostbtn {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: transparent;
+}
+
+.photoviewer > img {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.pushcard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.pushcard .soundicon {
+  flex: 0 0 auto;
+}
+
+.pushcard .soundtext {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pushcard .soundtext p {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: #5a6278;
+}
+
+.pushcard .switch {
+  flex: 0 0 auto;
+}
+
+@media (max-width: 700px) {
+  /* Full-width bottom sheet: nothing hangs off-screen, keyboard resizes it. */
+  .overlay {
+    padding: 0;
+    place-items: stretch;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: none;
+    max-height: 100dvh;
+    height: auto;
+    margin: 0;
+    align-self: flex-end;
+    border-radius: 20px 20px 0 0;
+    padding: 16px 14px calc(14px + env(safe-area-inset-bottom));
+    box-shadow: 0 -18px 50px rgba(16, 26, 56, 0.28);
+  }
+
+  .modal-wide {
+    width: 100%;
+  }
+
+  .overlay .modal {
+    animation: sheetrise 0.2s ease;
+  }
+
+  @keyframes sheetrise {
+    from {
+      transform: translateY(24px);
+      opacity: 0.6;
+    }
+    to {
+      transform: none;
+      opacity: 1;
+    }
+  }
+
+  .modalhead {
+    margin-bottom: 10px;
+    position: sticky;
+    top: 0;
+    background: #fff;
+    z-index: 4;
+    padding-bottom: 6px;
+  }
+
+  .modalhead h3 {
+    font-size: 15px;
+  }
+
+  .modalbody {
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-right: 0;
+  }
+
+  .modalactions {
+    position: sticky;
+    bottom: 0;
+    background: #fff;
+    margin-top: 12px;
+    padding-top: 12px;
+    padding-bottom: 2px;
+    z-index: 4;
+  }
+
+  .report-composer {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 14px;
+  }
+
+  .report-composer-head {
+    gap: 2px 8px;
+    margin-bottom: 8px;
+  }
+
+  .report-composer-head .muted {
+    display: block;
+    width: 100%;
+    line-height: 1.4;
+  }
+
+  .report-composer-row {
+    align-items: flex-end;
+    gap: 6px;
+    padding: 4px 6px 4px 4px;
+    border-radius: 18px;
+  }
+
+  /* 16px keeps iOS/Android from zooming when the keyboard opens. */
+  .report-composer-input {
+    font-size: 16px;
+    line-height: 1.4;
+    padding: 8px 4px;
+    min-height: 44px;
+  }
+
+  .attach-plus {
+    width: 38px;
+    height: 38px;
+  }
+
+  .attach-menu {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    width: auto;
+    max-width: none;
+    z-index: 70;
+  }
+
+  .attach-menu button {
+    padding: 11px 9px;
+  }
+
+  .report-chip {
+    font-size: 12px;
+    padding: 5px 10px;
+  }
+
+  .report-chip-remove {
+    width: 20px;
+    height: 20px;
+  }
+
+  .report-composer-status {
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 10px;
+  }
+
+  .attachmentgrid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .attachmentcard {
+    align-items: center;
+  }
+
+  .attachmentthumb {
+    width: 58px;
+    height: 58px;
+    flex: 0 0 58px;
+  }
+
+  .attachactions .ghostbtn {
+    width: 38px;
+    height: 38px;
+  }
+
+  .photoviewer {
+    padding: 8px;
   }
 }
 

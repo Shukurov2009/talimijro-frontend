@@ -3,6 +3,13 @@ import { api } from "../api";
 import { useApi } from "../hooks.js";
 import { useAuth } from "../auth";
 import { useNotifications } from "../notifications.jsx";
+import {
+  currentSubscription,
+  disablePush,
+  enablePush,
+  pushPermission,
+  pushSupported,
+} from "../push.js";
 import { Icon } from "../components/Icon.jsx";
 import {
   Avatar,
@@ -71,6 +78,50 @@ export default function SettingsPage({ user }) {
   const [orgSaving, setOrgSaving] = useState(false);
   const [orgError, setOrgError] = useState("");
   const [orgFlash, setOrgFlash] = useState("");
+
+  const [pushState, setPushState] = useState("checking");
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!pushSupported()) {
+        if (alive) setPushState("unsupported");
+        return;
+      }
+      const subscription = await currentSubscription();
+      const permission = pushPermission();
+      if (!alive) return;
+      if (subscription) setPushState("on");
+      else if (permission === "denied") setPushState("blocked");
+      else setPushState("off");
+    })();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  async function togglePush(next) {
+    setPushBusy(true);
+    setPushMessage("");
+    try {
+      if (next) {
+        await enablePush();
+        setPushState("on");
+        setPushMessage("Bildirishnomalar yoqildi: ilova yopiq bo‘lsa ham eslatmalar keladi.");
+      } else {
+        await disablePush();
+        setPushState("off");
+        setPushMessage("Bildirishnomalar o‘chirildi.");
+      }
+    } catch (error) {
+      setPushMessage(error.message || "Bildirishnomalarni o‘zgartirib bo‘lmadi.");
+      if (pushPermission() === "denied") setPushState("blocked");
+    } finally {
+      setPushBusy(false);
+    }
+  }
 
   const organization = useApi("/organization");
   const catalog = useApi("/catalog");
@@ -460,6 +511,52 @@ export default function SettingsPage({ user }) {
               sabab birinchi kirishda ovoz avtomatik yoqiladi.
             </p>
           </div>
+        </SectionCard>
+
+        <SectionCard
+          title="Bildirishnomalar"
+          subtitle="Ilova yopiq bo‘lganda ham eslatmalar telefon ekraniga keladi"
+        >
+          <div className="pushcard">
+            <span className={`soundicon ${pushState === "on" ? "on" : "off"}`}>
+              <Icon name="bellRing" size={22} />
+            </span>
+            <div className="soundtext">
+              <b>
+                {pushState === "on"
+                  ? "Bildirishnomalar yoqilgan"
+                  : pushState === "unsupported"
+                    ? "Qo‘llab-quvvatlanmaydi"
+                    : pushState === "blocked"
+                      ? "Brauzerda taqiqlangan"
+                      : "Bildirishnomalar o‘chirilgan"}
+              </b>
+              <p>
+                {pushState === "unsupported"
+                  ? "Bu qurilma brauzer push’ini qo‘llamaydi. Android ilovada bildirishnomalar avtomatik ishlaydi."
+                  : pushState === "blocked"
+                    ? "Brauzer sozlamalarida bu sayt uchun bildirishnomalarga ruxsat bering, so‘ng sahifani yangilang."
+                    : "Muddat yaqinlashganda va yangi topshiriq kelganda telefon o‘zi ogohlantiradi."}
+              </p>
+            </div>
+            {pushSupported() && (
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={pushState === "on"}
+                  disabled={pushBusy || pushState === "blocked" || pushState === "checking"}
+                  onChange={(event) => togglePush(event.target.checked)}
+                  aria-label="Bildirishnomalarni yoqish yoki o‘chirish"
+                />
+                <span className="switchtrack" />
+              </label>
+            )}
+          </div>
+          {pushMessage && (
+            <p className="muted" role="status">
+              {pushMessage}
+            </p>
+          )}
         </SectionCard>
 
         <SectionCard
