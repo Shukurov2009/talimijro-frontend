@@ -31,6 +31,8 @@ self.addEventListener("fetch", (event) => {
   // Only handle same-origin assets; API calls go straight to the network.
   if (url.origin !== self.location.origin) return;
   if (url.pathname.includes("/api/")) return;
+  // Never cache the APK: an updated build must be downloadable immediately.
+  if (url.pathname.toLowerCase().endsWith(".apk")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
