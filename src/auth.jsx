@@ -6,7 +6,15 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { api, clearTokens, getAccessToken, getRefreshToken, onAuthLost, setTokens } from "./api";
+import {
+  api,
+  clearTokens,
+  getAccessToken,
+  getNativeRefreshToken,
+  getRefreshToken,
+  onAuthLost,
+  setTokens,
+} from "./api";
 import { unlockAudio } from "./sound";
 import { syncNativeSession } from "./native";
 
@@ -59,7 +67,10 @@ export function AuthProvider({ children }) {
     });
     setTokens(data);
     setUser(data.user);
-    syncNativeSession(data.access_token || getAccessToken());
+    syncNativeSession(
+      data.access_token || getAccessToken(),
+      data.native_refresh_token || getNativeRefreshToken(),
+    );
     return data.user;
   }, []);
 

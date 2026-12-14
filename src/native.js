@@ -14,13 +14,22 @@ export function isNativeApp() {
   return Boolean(nativeBridge());
 }
 
-/** Keep the native notification worker's token in sync with the web session. */
-export function syncNativeSession(token) {
+/**
+ * Keep the native notification worker's session in sync with the web session.
+ * The worker needs both tokens: the access token expires after 12 hours and it
+ * refreshes itself (rotating the refresh token) while the app stays closed.
+ */
+export function syncNativeSession(token, refreshToken) {
   const bridge = nativeBridge();
   if (!bridge) return;
   try {
-    if (token) bridge.setToken(token);
-    else bridge.clearToken();
+    if (!token) {
+      bridge.clearToken();
+    } else if (typeof bridge.setSession === "function" && refreshToken) {
+      bridge.setSession(token, refreshToken);
+    } else {
+      bridge.setToken(token);
+    }
   } catch {
     /* older APK without the bridge */
   }

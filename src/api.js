@@ -57,9 +57,20 @@ export function getRefreshToken() {
   return tokens?.refresh_token || null;
 }
 
+/** The Android background worker has its own independently rotating token. */
+export function getNativeRefreshToken() {
+  return tokens?.native_refresh_token || null;
+}
+
 export function setTokens(next) {
+  const previous = tokens;
   tokens = next
-    ? { access_token: next.access_token, refresh_token: next.refresh_token }
+    ? {
+        access_token: next.access_token,
+        refresh_token: next.refresh_token,
+        native_refresh_token:
+          next.native_refresh_token || previous?.native_refresh_token || null,
+      }
     : null;
   try {
     if (tokens) localStorage.setItem(TOKEN_KEY, JSON.stringify(tokens));
@@ -126,7 +137,8 @@ async function performRefresh() {
     if (!response.ok) return false;
     const data = await response.json();
     setTokens(data);
-    // The native notification worker needs the refreshed bearer token.
+    // Refresh the native worker's access token, but never overwrite its own
+    // rotating refresh token with the browser's.
     if (typeof window !== "undefined" && window.TalimijroNative?.setToken) {
       try {
         window.TalimijroNative.setToken(data.access_token || "");
