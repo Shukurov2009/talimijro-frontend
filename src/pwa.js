@@ -67,6 +67,9 @@ export async function triggerInstall() {
 
 export function isStandalone() {
   if (typeof window === "undefined") return false;
+  // The Android APK shell appends this marker to its user agent. Inside the
+  // APK the install page must never be shown, just like a real PWA install.
+  if (/TalimijroApp\//i.test(window.navigator.userAgent || "")) return true;
   const navigatorStandalone = window.navigator.standalone === true;
   return (
     navigatorStandalone ||

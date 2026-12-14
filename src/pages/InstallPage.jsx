@@ -7,6 +7,8 @@ import {
   triggerInstall,
 } from "../pwa.js";
 
+const APK_URL = `${import.meta.env.BASE_URL || "/"}app/Talimijro.apk`;
+
 export default function InstallPage({ onDone }) {
   const [available, setAvailable] = useState(canPromptInstall());
   const [busy, setBusy] = useState(false);
@@ -68,21 +70,36 @@ export default function InstallPage({ onDone }) {
           </li>
         </ul>
 
+        <a
+          className="primary installpage-install"
+          href={APK_URL}
+          download="Talimijro.apk"
+          rel="noopener"
+        >
+          <Icon name="download" size={17} />
+          APK faylni yuklab olish
+        </a>
+        <p className="installpage-hint">
+          Yuklab olingan faylni oching va «O‘rnatish»ni tasdiqlang. Android
+          «Noma’lum manbalardan o‘rnatish»ga ruxsat so‘rashi mumkin — ruxsat
+          bering.
+        </p>
+
         <button
           type="button"
-          className="primary installpage-install"
+          className="ghostbtn installpage-alt"
           onClick={install}
           disabled={busy}
         >
-          {busy ? <span className="spinner" /> : <Icon name="download" size={16} />}
-          Ilovani o‘rnatish
+          {busy ? <span className="spinner" /> : <Icon name="download" size={15} />}
+          Brauzer orqali o‘rnatish
         </button>
 
         {!available && (
           <p className="installpage-hint">
             {isIos()
               ? "Safari’da pastdagi «Ulashish» → «Bosh ekranga qo‘shish» orqali o‘rnating."
-              : "Brauzer menyusidagi «Ilovani o‘rnatish» tugmasidan foydalaning."}
+              : "Agar brauzer o‘rnatishni taklif qilmasa, yuqoridagi APK fayldan foydalaning."}
           </p>
         )}
         {message && <p className="installpage-hint">{message}</p>}
