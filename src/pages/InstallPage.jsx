@@ -70,20 +70,24 @@ export default function InstallPage({ onDone }) {
           </li>
         </ul>
 
-        <a
-          className="primary installpage-install"
-          href={APK_URL}
-          download="Talimijro.apk"
-          rel="noopener"
-        >
-          <Icon name="download" size={17} />
-          APK faylni yuklab olish
-        </a>
-        <p className="installpage-hint">
-          Yuklab olingan faylni oching va «O‘rnatish»ni tasdiqlang. Android
-          «Noma’lum manbalardan o‘rnatish»ga ruxsat so‘rashi mumkin — ruxsat
-          bering.
-        </p>
+        {!isIos() && (
+          <>
+            <a
+              className="primary installpage-install"
+              href={APK_URL}
+              download="Talimijro.apk"
+              rel="noopener"
+            >
+              <Icon name="download" size={17} />
+              APK faylni yuklab olish
+            </a>
+            <p className="installpage-hint">
+              Yuklab olingan faylni oching va «O‘rnatish»ni tasdiqlang. Android
+              «Noma’lum manbalardan o‘rnatish»ga ruxsat so‘rashi mumkin — ruxsat
+              bering.
+            </p>
+          </>
+        )}
 
         <button
           type="button"
@@ -92,7 +96,7 @@ export default function InstallPage({ onDone }) {
           disabled={busy}
         >
           {busy ? <span className="spinner" /> : <Icon name="download" size={15} />}
-          Brauzer orqali o‘rnatish
+          {isIos() ? "Bosh ekranga qo‘shish" : "Brauzer orqali o‘rnatish"}
         </button>
 
         {!available && (
