@@ -4,6 +4,7 @@ import { useHashPage } from "./hooks.js";
 import { NotificationToasts, useNotifications } from "./notifications.jsx";
 import { Icon } from "./components/Icon.jsx";
 import { Avatar, Spinner } from "./components/ui.jsx";
+import UpdateNotice from "./components/UpdateNotice.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import DashboardPage from "./pages/DashboardPage.jsx";
 import TasksPage from "./pages/TasksPage.jsx";
@@ -289,7 +290,10 @@ export default function App() {
             </div>
           </header>
 
-          <main className="content">{content}</main>
+          <main className="content">
+            <UpdateNotice />
+            {content}
+          </main>
         </div>
       </div>
     </>

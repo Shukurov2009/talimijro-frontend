@@ -11,6 +11,7 @@ import {
   pushSupported,
 } from "../push.js";
 import { Icon } from "../components/Icon.jsx";
+import { checkNativeUpdate, isNativeApp, nativeVersion } from "../native.js";
 import {
   Avatar,
   Badge,
@@ -82,6 +83,8 @@ export default function SettingsPage({ user }) {
   const [pushState, setPushState] = useState("checking");
   const [pushBusy, setPushBusy] = useState(false);
   const [pushMessage, setPushMessage] = useState("");
+  const [versionMessage, setVersionMessage] = useState("");
+  const appVersion = nativeVersion();
 
   useEffect(() => {
     let alive = true;
@@ -558,6 +561,45 @@ export default function SettingsPage({ user }) {
             </p>
           )}
         </SectionCard>
+
+        {isNativeApp() && (
+          <SectionCard
+            title="Ilova versiyasi"
+            subtitle="Yangi versiya chiqsa, ilova o'zi yuklab o'rnatadi"
+          >
+            <div className="pushcard">
+              <span className="soundicon on">
+                <Icon name="download" size={22} />
+              </span>
+              <div className="soundtext">
+                <b>Versiya {appVersion?.versionName || "—"}</b>
+                <p>
+                  Ilova har ochilishda yangilanishni tekshiradi. Yangi versiya
+                  bo‘lsa, oyna chiqadi va yangilanish shu yerda yuklanadi —
+                  brauzerga o‘tish shart emas.
+                </p>
+              </div>
+              <button
+                type="button"
+                className="ghostbtn"
+                onClick={() => {
+                  if (checkNativeUpdate()) {
+                    setVersionMessage("Tekshirilmoqda... yangi versiya bo‘lsa oyna ochiladi.");
+                  } else {
+                    setVersionMessage("Yangilanishni faqat Android ilovada tekshirish mumkin.");
+                  }
+                }}
+              >
+                <Icon name="refresh" size={15} /> Tekshirish
+              </button>
+            </div>
+            {versionMessage && (
+              <p className="muted" role="status">
+                {versionMessage}
+              </p>
+            )}
+          </SectionCard>
+        )}
 
         <SectionCard
           title="Tashkilot"

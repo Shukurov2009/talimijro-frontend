@@ -1,0 +1,10 @@
+{
+    "versionCode":  4,
+    "versionName":  "1.2.1",
+    "apkUrl":  "https://shukurov2009.github.io/talimijro-frontend/app/Talimijro.apk",
+    "sha256":  "24ef1fbb35ba47932c97d53ccbc3b8f0a010b5abc21779aaae6c0dd172fd7b77",
+    "size":  41437,
+    "mandatory":  true,
+    "notes":  "Yangilanish endi ilovaning ichida yuklanadi va ornatiladi. Rasm va videolar telefonda toliq ekranga moslashadi.",
+    "publishedAt":  "2026-12-15T19:38:54Z"
+}

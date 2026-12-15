@@ -14,18 +14,21 @@ function humanSize(bytes) {
 export function AttachmentPreview({ attachment, onDelete, deleting = false }) {
   const file = attachment.file;
   const isImage = Boolean(file?.mime_type?.startsWith("image/"));
+  const isVideo = Boolean(file?.mime_type?.startsWith("video/"));
+  const isMedia = isImage || isVideo;
   const [url, setUrl] = useState(null);
   const [previewError, setPreviewError] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [opening, setOpening] = useState(false);
 
   useEffect(() => {
-    if (!isImage || !file?.id) {
+    if (!isMedia || !file?.id) {
       setUrl(null);
       return undefined;
     }
     let alive = true;
     let objectUrl = null;
+    setPreviewError(false);
     apiBlob(`/files/${file.id}/content`)
       .then((blob) => {
         if (!alive) return;
@@ -39,19 +42,29 @@ export function AttachmentPreview({ attachment, onDelete, deleting = false }) {
       alive = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  }, [file?.id, isImage]);
+  }, [file?.id, isMedia]);
 
   useEffect(() => {
     if (!viewerOpen) return undefined;
     const onKey = (event) => {
       if (event.key === "Escape") setViewerOpen(false);
     };
+    // Keep the page behind the full-screen viewer from scrolling on phones.
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [viewerOpen]);
 
   async function openPreview() {
     if (!file?.id) return;
+    if (isMedia && url) {
+      setViewerOpen(true);
+      return;
+    }
     setOpening(true);
     try {
       await openFile(file.id, file.filename);
@@ -65,25 +78,29 @@ export function AttachmentPreview({ attachment, onDelete, deleting = false }) {
   if (!file) return null;
 
   return (
-    <div className="attachmentcard">
-      {isImage && url ? (
+    <div className={`attachmentcard${isMedia ? " media" : ""}`}>
+      {isMedia && url ? (
         <button
           type="button"
           className="attachmentthumb zoomable"
           onClick={() => setViewerOpen(true)}
-          aria-label="Rasmni katta ko‘rish"
+          aria-label={isVideo ? "Videoni ko‘rish" : "Rasmni katta ko‘rish"}
         >
-          <img src={url} alt={file.filename} />
+          {isVideo ? (
+            <video src={url} muted playsInline preload="metadata" />
+          ) : (
+            <img src={url} alt={file.filename} />
+          )}
           <span className="zoomhint">
-            <Icon name="eye" size={14} />
+            <Icon name={isVideo ? "play" : "eye"} size={14} />
           </span>
         </button>
       ) : (
         <div className="attachmentthumb">
           <span className="attachicon">
-            <Icon name={isImage ? "image" : "docs"} size={20} />
+            <Icon name={isImage || isVideo ? "image" : "docs"} size={20} />
           </span>
-          {isImage && !url && !previewError && <Spinner size={13} />}
+          {isMedia && !url && !previewError && <Spinner size={13} />}
         </div>
       )}
 
@@ -94,8 +111,10 @@ export function AttachmentPreview({ attachment, onDelete, deleting = false }) {
           {humanSize(file.size_bytes)}
           {attachment.created_at ? ` · ${formatDateTime(attachment.created_at)}` : ""}
         </small>
-        {isImage && previewError && (
-          <small className="muted">Rasmni oldindan ko‘rish imkoni yo‘q.</small>
+        {isMedia && previewError && (
+          <small className="muted">
+            {isVideo ? "Videoni oldindan ko‘rish imkoni yo‘q." : "Rasmni oldindan ko‘rish imkoni yo‘q."}
+          </small>
         )}
       </div>
 
@@ -133,14 +152,7 @@ export function AttachmentPreview({ attachment, onDelete, deleting = false }) {
       </div>
 
       {viewerOpen && url && (
-        <div
-          className="photoviewer"
-          role="dialog"
-          aria-modal="true"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) setViewerOpen(false);
-          }}
-        >
+        <div className="photoviewer" role="dialog" aria-modal="true">
           <div className="photoviewer-bar">
             <span>{file.filename}</span>
             <div>
@@ -162,7 +174,18 @@ export function AttachmentPreview({ attachment, onDelete, deleting = false }) {
               </button>
             </div>
           </div>
-          <img src={url} alt={file.filename} />
+          <div
+            className="photoviewer-stage"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setViewerOpen(false);
+            }}
+          >
+            {isVideo ? (
+              <video src={url} controls autoPlay playsInline />
+            ) : (
+              <img src={url} alt={file.filename} />
+            )}
+          </div>
         </div>
       )}
     </div>
